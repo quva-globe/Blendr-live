@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Blendr Live | Premium Edition</title>
-    <!-- Font & Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <style>
@@ -34,14 +33,25 @@
             overflow: hidden;
         }
 
+        /* --- SCREEN ROUTING --- */
+        .screen {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            height: calc(100vh - 70px);
+            overflow: hidden;
+        }
+        .screen.active { display: flex; }
+
         /* --- STAGE: VIDEO CONTAINERS --- */
         #app-stage {
             flex: 1;
             position: relative;
             display: flex;
             flex-direction: column;
-            gap: 8px;
-            padding: 8px;
+            gap: 12px;
+            padding: 12px;
+            overflow: hidden;
         }
 
         .video-container {
@@ -50,34 +60,49 @@
             background: var(--surface);
             border-radius: 24px;
             overflow: hidden;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
-            display: flex;
-            justify-content: center;
-            align-items: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
             border: 1px solid var(--border);
         }
 
+        /* Fixed Video Overflow */
         video {
+            position: absolute;
+            top: 0;
+            left: 0;
             width: 100%;
             height: 100%;
             object-fit: cover;
-            transform: scaleX(-1); /* Mirror for local, logic handles remote */
+            transform: scaleX(-1);
+        }
+
+        /* --- DESKTOP RESPONSIVENESS --- */
+        @media (min-width: 768px) {
+            #app-stage { flex-direction: row; }
+            .video-container { height: 100%; }
+            #controls { max-width: 400px; margin: 0 auto; border-radius: 32px 32px 0 0; }
         }
 
         /* --- FILTERS & MASKS --- */
         .filter-cyber { filter: sepia(0.5) hue-rotate(240deg) brightness(1.2) contrast(1.2); }
         .filter-noir { filter: grayscale(1) contrast(1.5); }
         .filter-ghost { filter: invert(1) hue-rotate(180deg) opacity(0.8); }
-        .filter-gold { filter: sepia(1) saturate(5) hue-rotate(-30deg); }
-        .mask-blur { filter: blur(40px) brightness(0.7); transition: filter 1.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        .mask-blur { filter: blur(35px) brightness(0.6); transition: filter 1.5s ease-in-out; }
 
-        /* AI Character Overlay */
-        #ai-mask-overlay {
+        /* Real AI Character Overlay */
+        .ai-character-mask {
             position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
-            pointer-events: none;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 100px;
             display: none;
             z-index: 5;
+            animation: floatMask 3s ease-in-out infinite;
+            filter: drop-shadow(0 0 20px var(--primary));
+        }
+
+        @keyframes floatMask {
+            0%, 100% { transform: translate(-50%, -50%); }
+            50% { transform: translate(-50%, -60%); }
         }
 
         /* --- UI OVERLAYS --- */
@@ -99,267 +124,293 @@
         }
 
         .pulse-red { width: 8px; height: 8px; background: var(--danger); border-radius: 50%; animation: pulse 1.5s infinite; }
-
         @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
 
         /* --- CONTROL PANEL --- */
         #controls {
             background: var(--surface);
             border-top: 1px solid var(--border);
-            padding: 24px;
+            padding: 20px 24px 30px;
             border-radius: 32px 32px 0 0;
             transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
             z-index: 100;
+            width: 100%;
         }
 
         .drawer-handle {
-            width: 40px;
-            height: 4px;
-            background: var(--border);
-            border-radius: 2px;
-            margin: -10px auto 15px;
+            width: 40px; height: 4px; background: var(--border);
+            border-radius: 2px; margin: -10px auto 15px;
         }
 
+        /* Horizontally Scrollable Categories */
+        .vibe-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            scrollbar-width: none;
+        }
+        .vibe-wrapper::-webkit-scrollbar { display: none; }
+
         .vibe-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
+            display: flex;
             gap: 12px;
-            margin-bottom: 20px;
+            width: max-content;
         }
 
         .vibe-card {
             background: var(--glass);
             border: 1px solid var(--border);
-            padding: 12px;
+            padding: 12px 20px;
             border-radius: 16px;
             text-align: center;
             cursor: pointer;
             transition: all 0.3s;
+            min-width: 100px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
         }
 
-        .vibe-card.active {
-            background: var(--primary-glow);
-            border-color: var(--primary);
-            transform: translateY(-2px);
-        }
+        .vibe-card i { font-size: 20px; color: #94a3b8; transition: color 0.3s; }
+        .vibe-card.active { background: var(--primary-glow); border-color: var(--primary); transform: translateY(-3px); }
+        .vibe-card.active i { color: white; }
 
         .main-btn {
-            width: 100%;
-            padding: 18px;
-            border: none;
-            border-radius: 18px;
+            width: 100%; padding: 18px; border: none; border-radius: 18px;
             background: linear-gradient(135deg, var(--primary), #818cf8);
-            color: white;
-            font-size: 18px;
-            font-weight: 700;
-            letter-spacing: 0.5px;
-            cursor: pointer;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 10px;
+            color: white; font-size: 18px; font-weight: 700; letter-spacing: 0.5px;
+            cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 10px;
             box-shadow: 0 10px 25px var(--primary-glow);
         }
 
         /* --- ACTION BAR (During Call) --- */
         #action-bar {
-            position: absolute;
-            bottom: 30px;
-            left: 0;
-            right: 0;
-            display: none;
-            justify-content: center;
-            gap: 15px;
-            z-index: 110;
+            position: absolute; bottom: 30px; left: 0; right: 0;
+            display: none; justify-content: center; gap: 15px; z-index: 110;
         }
 
         .circle-btn {
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            border: none;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-size: 20px;
-            cursor: pointer;
-            backdrop-filter: blur(10px);
-            color: white;
-            transition: 0.3s;
+            width: 55px; height: 55px; border-radius: 50%; border: none;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 20px; cursor: pointer; backdrop-filter: blur(10px); color: white;
+            transition: 0.3s transform; box-shadow: 0 5px 15px rgba(0,0,0,0.3);
         }
-
+        .circle-btn:active { transform: scale(0.9); }
         .btn-end { background: var(--danger); }
         .btn-reveal { background: var(--warning); }
-        .btn-filter { background: rgba(255,255,255,0.1); }
+        .btn-filter { background: rgba(255,255,255,0.2); border: 1px solid var(--border); }
+        .btn-emoji { background: var(--primary); }
+
+        /* Floating Emojis Animation */
+        .floating-emoji {
+            position: absolute; bottom: 100px; font-size: 30px; pointer-events: none;
+            animation: floatUp 2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; z-index: 150;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(0.5); opacity: 1; }
+            100% { transform: translateY(-300px) scale(1.5) rotate(20deg); opacity: 0; }
+        }
 
         /* --- ANIMATIONS --- */
         .searching-overlay {
-            position: absolute;
-            inset: 0;
-            background: rgba(2,6,23,0.8);
-            display: none;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            z-index: 200;
+            position: absolute; inset: 0; background: rgba(2,6,23,0.9);
+            display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 200;
         }
 
         .loader {
-            width: 80px;
-            height: 80px;
-            border: 5px solid var(--glass);
-            border-top: 5px solid var(--primary);
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-            margin-bottom: 20px;
+            width: 70px; height: 70px; border: 4px solid var(--glass);
+            border-top: 4px solid var(--primary); border-radius: 50%;
+            animation: spin 1s linear infinite; margin-bottom: 20px;
         }
-
         @keyframes spin { 100% { transform: rotate(360deg); } }
 
-        /* Bottom Nav */
+        /* --- PREMIUM BOTTOM NAV --- */
         .bottom-nav {
-            display: flex;
-            justify-content: space-around;
-            padding: 15px 0 30px;
-            background: var(--bg);
-            border-top: 1px solid var(--border);
+            display: flex; justify-content: space-around; padding: 12px 0 25px;
+            background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border); position: relative; z-index: 300;
         }
 
-        .nav-link { color: #64748b; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; }
+        .nav-link { 
+            color: #64748b; text-decoration: none; display: flex; flex-direction: column; 
+            align-items: center; gap: 6px; font-size: 11px; font-weight: 600; cursor: pointer;
+            transition: all 0.3s;
+        }
+        .nav-link i { font-size: 20px; transition: 0.3s; }
         .nav-link.active { color: var(--primary); }
+        .nav-link.active i { transform: translateY(-3px); filter: drop-shadow(0 4px 6px var(--primary-glow)); }
+
+        /* Placeholder Content for other tabs */
+        .tab-content { padding: 30px; text-align: center; color: #94a3b8; display: flex; flex-direction: column; justify-content: center; height: 100%; }
+        .tab-content h1 { color: white; margin-bottom: 10px; font-size: 24px; }
     </style>
 </head>
 <body>
 
-    <div id="app-stage">
-        <!-- REMOTE STREAM (THE STRANGER) -->
-        <div class="video-container" id="remote-container">
-            <div class="status-badge">
-                <div class="pulse-red"></div>
-                <span id="remote-status">WAITING</span>
-            </div>
-            
-            <video id="remote-video" autoplay playsinline class="mask-blur"></video>
-            
-            <!-- AI Mask Canvas -->
-            <canvas id="ai-mask-overlay"></canvas>
+    <div id="screen-live" class="screen active">
+        <div id="app-stage">
+            <div class="video-container" id="remote-container">
+                <div class="status-badge">
+                    <div class="pulse-red" id="pulse-indicator"></div>
+                    <span id="remote-status">WAITING</span>
+                </div>
+                
+                <video id="remote-video" autoplay playsinline class="mask-blur"></video>
+                
+                <div class="ai-character-mask" id="ai-mask">🤖</div>
 
-            <!-- Searching View -->
-            <div class="searching-overlay" id="search-view">
-                <div class="loader"></div>
-                <h2 style="letter-spacing: 2px;">SCANNING VIBES...</h2>
-                <p style="color: #64748b; margin-top: 10px;">Finding someone in Tamil Nadu...</p>
+                <div class="searching-overlay" id="search-view">
+                    <div class="loader"></div>
+                    <h3 style="letter-spacing: 2px; font-weight: 700;">SCANNING VIBES...</h3>
+                    <p style="color: #94a3b8; margin-top: 10px; font-size: 14px;">Finding someone globally...</p>
+                </div>
+            </div>
+
+            <div class="video-container" id="local-container" style="flex: 0.4;">
+                <div class="status-badge">
+                    <span style="color: var(--success)">●</span> YOU (HD)
+                </div>
+                <video id="local-video" autoplay playsinline muted></video>
+            </div>
+
+            <div id="action-bar">
+                <button class="circle-btn btn-filter" onclick="cycleFilter()"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
+                <button class="circle-btn btn-emoji" onclick="triggerEmoji()"><i class="fa-solid fa-face-laugh-beam"></i></button>
+                <button class="circle-btn btn-reveal" id="reveal-trigger" onclick="handleReveal()"><i class="fa-solid fa-eye"></i></button>
+                <button class="circle-btn btn-end" onclick="stopCall()"><i class="fa-solid fa-phone-slash"></i></button>
             </div>
         </div>
 
-        <!-- LOCAL STREAM (YOU) -->
-        <div class="video-container" id="local-container" style="flex: 0.5;">
-            <div class="status-badge">
-                <span style="color: var(--success)">●</span> YOU (HD)
+        <div id="controls">
+            <div class="drawer-handle"></div>
+            <h3 style="margin-bottom: 15px; text-align: left; font-size: 18px;">Pick Your World</h3>
+            
+            <div class="vibe-wrapper">
+                <div class="vibe-grid">
+                    <div class="vibe-card active" onclick="setVibe(this, 'common')">
+                        <i class="fa-solid fa-globe"></i><p>Common</p>
+                    </div>
+                    <div class="vibe-card" onclick="setVibe(this, 'gaming')">
+                        <i class="fa-solid fa-gamepad"></i><p>Gaming</p>
+                    </div>
+                    <div class="vibe-card" onclick="setVibe(this, 'tech')">
+                        <i class="fa-solid fa-code"></i><p>Coding</p>
+                    </div>
+                    <div class="vibe-card" onclick="setVibe(this, 'movies')">
+                        <i class="fa-solid fa-film"></i><p>Cinema</p>
+                    </div>
+                    <div class="vibe-card" onclick="setVibe(this, 'chill')">
+                        <i class="fa-solid fa-mug-hot"></i><p>Chill</p>
+                    </div>
+                    <div class="vibe-card" onclick="setVibe(this, 'music')">
+                        <i class="fa-solid fa-music"></i><p>Music</p>
+                    </div>
+                    <div class="vibe-card" onclick="setVibe(this, 'sports')">
+                        <i class="fa-solid fa-basketball"></i><p>Sports</p>
+                    </div>
+                </div>
             </div>
-            <video id="local-video" autoplay playsinline muted></video>
-        </div>
 
-        <!-- ACTION BAR (VISIBLE DURING CALL) -->
-        <div id="action-bar">
-            <button class="circle-btn btn-filter" onclick="cycleFilter()"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
-            <button class="circle-btn btn-reveal" id="reveal-trigger" onclick="handleReveal()"><i class="fa-solid fa-eye"></i></button>
-            <button class="circle-btn btn-end" onclick="stopCall()"><i class="fa-solid fa-phone-slash"></i></button>
+            <button class="main-btn" onclick="startMatchEngine()">
+                <i class="fa-solid fa-bolt"></i> BLEND NOW
+            </button>
         </div>
     </div>
 
-    <!-- CONTROL PANEL -->
-    <div id="controls">
-        <div class="drawer-handle"></div>
-        <h2 style="margin-bottom: 20px; text-align: center;">Pick Your World</h2>
-        
-        <div class="vibe-grid">
-            <div class="vibe-card active" onclick="setVibe(this, 'gaming')">
-                <i class="fa-solid fa-gamepad"></i>
-                <p>Gaming</p>
-            </div>
-            <div class="vibe-card" onclick="setVibe(this, 'tech')">
-                <i class="fa-solid fa-code"></i>
-                <p>Coding</p>
-            </div>
-            <div class="vibe-card" onclick="setVibe(this, 'movies')">
-                <i class="fa-solid fa-film"></i>
-                <p>Cinema</p>
-            </div>
-            <div class="vibe-card" onclick="setVibe(this, 'chill')">
-                <i class="fa-solid fa-mug-hot"></i>
-                <p>Chill</p>
-            </div>
+    <div id="screen-explore" class="screen">
+        <div class="tab-content">
+            <i class="fa-solid fa-compass" style="font-size: 50px; color: var(--primary); margin-bottom: 20px;"></i>
+            <h1>Explore Creators</h1>
+            <p>Watch live public streams and discover new esports talent.</p>
         </div>
+    </div>
 
-        <button class="main-btn" onclick="startMatchEngine()">
-            <i class="fa-solid fa-bolt"></i> BLEND NOW
-        </button>
+    <div id="screen-messages" class="screen">
+        <div class="tab-content">
+            <i class="fa-solid fa-message" style="font-size: 50px; color: var(--primary); margin-bottom: 20px;"></i>
+            <h1>Your Chats</h1>
+            <p>Connect with people you've unmasked with.</p>
+        </div>
+    </div>
+
+    <div id="screen-profile" class="screen">
+        <div class="tab-content">
+            <i class="fa-solid fa-user-astronaut" style="font-size: 50px; color: var(--primary); margin-bottom: 20px;"></i>
+            <h1>Your Profile</h1>
+            <p>Manage your Vibe points, masks, and settings.</p>
+        </div>
     </div>
 
     <div class="bottom-nav">
-        <a href="#" class="nav-link active"><i class="fa-solid fa-video"></i><span>Live</span></a>
-        <a href="#" class="nav-link"><i class="fa-solid fa-message"></i><span>Chats</span></a>
-        <a href="#" class="nav-link"><i class="fa-solid fa-user"></i><span>Profile</span></a>
+        <div class="nav-link active" onclick="switchTab('screen-live', this)">
+            <i class="fa-solid fa-video"></i><span>Live</span>
+        </div>
+        <div class="nav-link" onclick="switchTab('screen-explore', this)">
+            <i class="fa-solid fa-compass"></i><span>Explore</span>
+        </div>
+        <div class="nav-link" onclick="switchTab('screen-messages', this)">
+            <i class="fa-solid fa-message"></i><span>Chats</span>
+        </div>
+        <div class="nav-link" onclick="switchTab('screen-profile', this)">
+            <i class="fa-solid fa-user"></i><span>Profile</span>
+        </div>
     </div>
 
-    <!-- CORE LOGIC -->
     <script>
         const localVideo = document.getElementById('local-video');
         const remoteVideo = document.getElementById('remote-video');
         const searchView = document.getElementById('search-view');
         const controlPanel = document.getElementById('controls');
         const actionBar = document.getElementById('action-bar');
+        const aiMask = document.getElementById('ai-mask');
         
         let localStream;
-        let activeVibe = 'gaming';
+        let activeVibe = 'common';
         let currentFilterIndex = 0;
-        const filters = ['', 'filter-cyber', 'filter-noir', 'filter-ghost', 'filter-gold'];
+        const filters = ['', 'filter-cyber', 'filter-noir', 'filter-ghost'];
 
         // 1. INITIALIZE HD CAMERA
         async function initCamera() {
             try {
                 const constraints = {
-                    video: {
-                        width: { ideal: 1920 },
-                        height: { ideal: 1080 },
-                        facingMode: "user"
-                    },
+                    video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" },
                     audio: true
                 };
-
                 localStream = await navigator.mediaDevices.getUserMedia(constraints);
                 localVideo.srcObject = localStream;
-                console.log("HD Camera Initialized Successfully");
             } catch (err) {
                 console.error("Camera Error:", err);
-                alert("Please allow camera access to use Blendr Live!");
+                alert("Please allow camera access to test Blendr Live features.");
             }
         }
 
         // 2. MATCHMAKING STATE ENGINE
         function startMatchEngine() {
-            // UI Transitions
             controlPanel.style.transform = 'translateY(100%)';
+            setTimeout(() => controlPanel.style.display = 'none', 500);
             searchView.style.display = 'flex';
             
-            // Simulating API Call to Google Apps Script / Backend
-            setTimeout(() => {
-                connectToStranger();
-            }, 3500);
+            // Simulating connection delay
+            setTimeout(() => { connectToStranger(); }, 3000);
         }
 
         function connectToStranger() {
             searchView.style.display = 'none';
             actionBar.style.display = 'flex';
             
-            // Simulation: Assigning a random placeholder video as remote
+            // Simulated remote video feed
             remoteVideo.src = "https://assets.mixkit.co/videos/preview/mixkit-young-man-with-glasses-looking-at-camera-34538-large.mp4";
             remoteVideo.loop = true;
             remoteVideo.play();
             
             document.getElementById('remote-status').innerText = "LIVE - MASKED";
             document.getElementById('remote-status').style.color = "var(--warning)";
+            document.getElementById('pulse-indicator').style.display = "block";
+            
+            // Show AI Mask
+            aiMask.style.display = 'block';
         }
 
         // 3. REVEAL LOGIC
@@ -368,25 +419,32 @@
             timerBtn.innerHTML = '<i class="fa-solid fa-hourglass-half"></i>';
             timerBtn.style.background = 'var(--success)';
             
-            // Simulate mutual consent
             setTimeout(() => {
                 remoteVideo.classList.remove('mask-blur');
-                remoteVideo.classList.add('unmasked');
+                aiMask.style.display = 'none'; // Hide AI Mask
                 document.getElementById('remote-status').innerText = "REVEALED";
                 document.getElementById('remote-status').style.color = "var(--success)";
                 timerBtn.style.display = 'none';
             }, 1000);
         }
 
-        // 4. FILTER SYSTEM
+        // 4. EMOJI & FILTER SYSTEM
         function cycleFilter() {
             currentFilterIndex = (currentFilterIndex + 1) % filters.length;
             localVideo.className = filters[currentFilterIndex];
+        }
+
+        function triggerEmoji() {
+            const emojis = ['🔥', '😂', '❤️', '🎮', '💯'];
+            const container = document.getElementById('remote-container');
+            const el = document.createElement('div');
             
-            // Feedback
-            const btn = document.querySelector('.btn-filter');
-            btn.style.transform = 'scale(1.2)';
-            setTimeout(() => btn.style.transform = 'scale(1)', 200);
+            el.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+            el.className = 'floating-emoji';
+            el.style.left = Math.random() * 80 + 10 + '%'; // Random horizontal position
+            
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 2000); // Remove after animation
         }
 
         // 5. UTILITY FUNCTIONS
@@ -400,26 +458,33 @@
             remoteVideo.pause();
             remoteVideo.src = "";
             remoteVideo.classList.add('mask-blur');
+            aiMask.style.display = 'none';
             
             actionBar.style.display = 'none';
-            controlPanel.style.transform = 'translateY(0)';
+            controlPanel.style.display = 'block';
+            setTimeout(() => controlPanel.style.transform = 'translateY(0)', 10);
+            
             document.getElementById('remote-status').innerText = "WAITING";
+            document.getElementById('pulse-indicator').style.display = "none";
+            document.getElementById('remote-status').style.color = "#f8fafc";
+            
             document.getElementById('reveal-trigger').style.display = 'flex';
             document.getElementById('reveal-trigger').innerHTML = '<i class="fa-solid fa-eye"></i>';
             document.getElementById('reveal-trigger').style.background = 'var(--warning)';
         }
 
-        // 6. GESTURE: PANIC SWIPE
-        let touchstartY = 0;
-        let touchendY = 0;
+        // 6. TAB NAVIGATION LOGIC
+        function switchTab(screenId, navElement) {
+            // Hide all screens
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            // Remove active state from all nav links
+            document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+            
+            // Show target screen & set active nav
+            document.getElementById(screenId).classList.add('active');
+            navElement.classList.add('active');
+        }
 
-        document.addEventListener('touchstart', e => touchstartY = e.changedTouches[0].screenY);
-        document.addEventListener('touchend', e => {
-            touchendY = e.changedTouches[0].screenY;
-            if (touchendY > touchstartY + 200) stopCall(); // Swipe Down to Hangup
-        });
-
-        // Bootstrap
         window.onload = initCamera;
     </script>
 </body>
