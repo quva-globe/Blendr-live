@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blendr Live</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --accent: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.5);
+            --text-main: #f8fafc;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Video Container Area */
+        .video-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            padding: 10px;
+            gap: 10px;
+        }
+
+        .video-box {
+            flex: 1;
+            background: #1e293b;
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* The Mask Effect */
+        .masked {
+            filter: blur(25px) grayscale(50%);
+            transition: filter 2s ease-in-out;
+        }
+
+        .unmasked {
+            filter: blur(0px) grayscale(0%);
+            transition: filter 2s ease-in-out;
+        }
+
+        /* Overlay UI */
+        .overlay-ui {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            z-index: 10;
+        }
+
+        .timer-badge {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            color: #fbbf24;
+        }
+
+        /* Match Controls */
+        .controls-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            border-top: 1px solid var(--glass-border);
+            padding: 20px;
+            border-radius: 30px 30px 0 0;
+            transform: translateY(0);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .controls-panel.hidden { transform: translateY(100%); }
+
+        select {
+            width: 100%;
+            padding: 15px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--glass-border);
+            color: white;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        .btn-match {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 15px var(--accent-glow);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-match:active { transform: scale(0.98); }
+
+        .btn-reveal {
+            background: #ef4444;
+            display: none; /* Hidden until matched */
+        }
+
+        /* Bottom Nav Transition */
+        .bottom-nav {
+            display: flex;
+            justify-content: space-around;
+            padding: 15px;
+            background: #0f172a;
+            border-top: 1px solid var(--glass-border);
+        }
+
+        .nav-item {
+            color: #94a3b8;
+            cursor: pointer;
+            transition: color 0.3s;
+            font-weight: bold;
+        }
+
+        .nav-item.active { color: var(--accent); }
+    </style>
+</head>
+<body>
+
+    <div class="video-wrapper">
+        <!-- Remote User (Stranger) -->
+        <div class="video-box" id="remote-video">
+            <span style="color: #64748b; font-size: 14px;">Looking for match...</span>
+            <div class="masked" id="stranger-feed" style="position: absolute; top:0; left:0; width:100%; height:100%; background: url('https://source.unsplash.com/random/400x600/?portrait') center/cover; display: none;"></div>
+            
+            <div class="overlay-ui" id="call-ui" style="display: none;">
+                <div class="timer-badge" id="reveal-timer">Mask Drops in: 60s</div>
+                <button class="btn-match btn-reveal" id="btn-reveal" style="width: auto; padding: 10px 20px;">Reveal Face</button>
+            </div>
+        </div>
+
+        <!-- Local User (You) -->
+        <div class="video-box" style="flex: 0.4;">
+            <span style="color: #64748b; font-size: 14px;">Your Camera (Preview)</span>
+        </div>
+    </div>
+
+    <div class="controls-panel" id="controls">
+        <h3 style="margin-bottom: 15px; text-align: center;">Choose Your Vibe</h3>
+        <select id="interest">
+            <option value="gaming">🎮 Mobile Esports & Gaming</option>
+            <option value="tech">💻 Coding & Tech Talk</option>
+            <option value="movies">🍿 Cinema & Kollywood</option>
+            <option value="chill">☕ Just Vibing</option>
+        </select>
+        <button class="btn-match" id="btn-find" onclick="startMatch()">Find Match</button>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active">Live</div>
+        <div class="nav-item">Messages</div>
+        <div class="nav-item">Profile</div>
+    </div>
+
+    <script>
+        // Core Logic Engine
+        let timeLeft = 60;
+        let timerInterval;
+
+        function startMatch() {
+            const btn = document.getElementById('btn-find');
+            const controls = document.getElementById('controls');
+            const strangerFeed = document.getElementById('stranger-feed');
+            const callUi = document.getElementById('call-ui');
+            const btnReveal = document.getElementById('btn-reveal');
+            
+            btn.innerHTML = "Connecting...";
+            btn.style.opacity = "0.7";
+
+            // Simulate searching database (2 seconds)
+            setTimeout(() => {
+                controls.classList.add('hidden'); // Smooth transition down
+                strangerFeed.style.display = 'block';
+                callUi.style.display = 'flex';
+                btnReveal.style.display = 'block';
+                startTimer();
+            }, 2000);
+        }
+
+        function startTimer() {
+            const timerDisplay = document.getElementById('reveal-timer');
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerDisplay.innerHTML = `Mask Drops in: ${timeLeft}s`;
+                
+                if(timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timerDisplay.innerHTML = "Mask Dropped!";
+                    document.getElementById('stranger-feed').classList.replace('masked', 'unmasked');
+                }
+            }, 1000);
+        }
+
+        // Mutual Reveal Button Logic
+        document.getElementById('btn-reveal').addEventListener('click', function() {
+            clearInterval(timerInterval);
+            document.getElementById('reveal-timer').innerHTML = "Mutually Revealed!";
+            document.getElementById('stranger-feed').classList.replace('masked', 'unmasked');
+            this.style.display = 'none';
+        });
+    </script>
+</body>
+</html>
