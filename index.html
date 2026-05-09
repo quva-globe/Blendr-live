@@ -2,489 +2,423 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Blendr Live | Premium Edition</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Blendr Live | Ultimate Edition</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <style>
         :root {
-            --bg: #020617;
-            --surface: #1e293b;
-            --primary: #6366f1;
-            --primary-glow: rgba(99, 102, 241, 0.4);
-            --danger: #ef4444;
-            --success: #22c55e;
-            --warning: #f59e0b;
-            --text: #f8fafc;
-            --glass: rgba(255, 255, 255, 0.03);
-            --border: rgba(255, 255, 255, 0.1);
+            --bg: #020617; --surface: #1e293b; --primary: #6366f1; --primary-glow: rgba(99, 102, 241, 0.5);
+            --danger: #ef4444; --success: #22c55e; --warning: #f59e0b; --text: #f8fafc;
+            --glass: rgba(255, 255, 255, 0.05); --border: rgba(255, 255, 255, 0.1);
+            --safe-bottom: env(safe-area-inset-bottom, 20px);
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body.oled-mode { --bg: #000000; --surface: #0a0a0a; }
+        body { background-color: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; height: 100vh; width: 100vw; overflow: hidden; display: flex; flex-direction: column; transition: background-color 0.3s; }
 
-        body {
-            background-color: var(--bg);
-            color: var(--text);
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
-            height: 100vh;
-            width: 100vw;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
+        /* ORIENTATION LOCK FOR MOBILE */
+        #orientation-lock { display: none; position: fixed; inset: 0; background: var(--bg); z-index: 9999; flex-direction: column; justify-content: center; align-items: center; text-align: center; color: white; padding: 20px; }
+        #orientation-lock i { font-size: 50px; color: var(--warning); margin-bottom: 20px; animation: rotatePhone 2s infinite; }
+        @keyframes rotatePhone { 0% { transform: rotate(-90deg); } 50% { transform: rotate(0deg); } 100% { transform: rotate(-90deg); } }
+        @media screen and (max-width: 768px) and (orientation: landscape) {
+            #main-app { display: none !important; }
+            #orientation-lock { display: flex; }
         }
 
-        /* --- SCREEN ROUTING --- */
-        .screen {
-            display: none;
-            flex: 1;
-            flex-direction: column;
-            height: calc(100vh - 70px);
-            overflow: hidden;
-        }
+        #main-app { display: flex; flex-direction: column; height: 100%; width: 100%; }
+        .screen { display: none; flex: 1; flex-direction: column; min-height: 0; position: relative; overflow: hidden; }
         .screen.active { display: flex; }
 
-        /* --- STAGE: VIDEO CONTAINERS --- */
-        #app-stage {
-            flex: 1;
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            padding: 12px;
-            overflow: hidden;
-        }
+        /* VIDEO STAGE (ZERO OVERFLOW) */
+        #app-stage { flex: 1 1 0%; display: flex; flex-direction: column; gap: 10px; padding: 10px; min-height: 0; overflow: hidden; position: relative; z-index: 1; }
+        
+        .video-container { position: relative; flex: 1 1 0%; background: var(--surface); border-radius: 24px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid var(--border); display: flex; justify-content: center; align-items: center; min-height: 0; }
+        video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); background: #000; }
 
-        .video-container {
-            position: relative;
-            flex: 1;
-            background: var(--surface);
-            border-radius: 24px;
-            overflow: hidden;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-            border: 1px solid var(--border);
-        }
+        /* DRAGGABLE PiP (Local Video on Desktop/Mobile) */
+        .pip-mode { position: absolute !important; width: 120px !important; height: 160px !important; bottom: 100px; right: 20px; z-index: 100; border: 2px solid var(--primary); box-shadow: 0 10px 20px rgba(0,0,0,0.8); cursor: grab; border-radius: 16px; flex: none !important; transition: transform 0.2s; }
+        .pip-mode:active { cursor: grabbing; transform: scale(0.95); }
 
-        /* Fixed Video Overflow */
-        video {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transform: scaleX(-1);
-        }
-
-        /* --- DESKTOP RESPONSIVENESS --- */
+        /* DESKTOP OPTIMIZATION (Cinematic Grid) */
         @media (min-width: 768px) {
-            #app-stage { flex-direction: row; }
-            .video-container { height: 100%; }
-            #controls { max-width: 400px; margin: 0 auto; border-radius: 32px 32px 0 0; }
+            #app-stage { flex-direction: row; padding: 20px; gap: 20px; }
+            .video-container { border-radius: 32px; }
+            #controls { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); width: 600px; border-radius: 30px; background: rgba(30, 41, 59, 0.8); backdrop-filter: blur(25px); box-shadow: 0 20px 50px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); }
+            .bottom-nav { display: none; } /* Hide mobile nav on desktop */
+            .pip-mode { width: 200px !important; height: 280px !important; }
         }
 
-        /* --- FILTERS & MASKS --- */
-        .filter-cyber { filter: sepia(0.5) hue-rotate(240deg) brightness(1.2) contrast(1.2); }
-        .filter-noir { filter: grayscale(1) contrast(1.5); }
-        .filter-ghost { filter: invert(1) hue-rotate(180deg) opacity(0.8); }
-        .mask-blur { filter: blur(35px) brightness(0.6); transition: filter 1.5s ease-in-out; }
+        /* OVERLAYS & BADGES */
+        .badge-row { position: absolute; top: 15px; left: 15px; right: 15px; display: flex; justify-content: space-between; z-index: 10; pointer-events: none; }
+        .status-badge { background: rgba(0,0,0,0.6); backdrop-filter: blur(10px); padding: 6px 14px; border-radius: 50px; font-size: 11px; font-weight: bold; display: flex; align-items: center; gap: 6px; border: 1px solid var(--border); text-transform: uppercase; letter-spacing: 0.5px; }
+        .pulse-dot { width: 8px; height: 8px; background: var(--danger); border-radius: 50%; animation: pulse 1s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.2); } }
 
-        /* Real AI Character Overlay */
-        .ai-character-mask {
-            position: absolute;
-            top: 50%; left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: 100px;
-            display: none;
-            z-index: 5;
-            animation: floatMask 3s ease-in-out infinite;
-            filter: drop-shadow(0 0 20px var(--primary));
-        }
-
-        @keyframes floatMask {
-            0%, 100% { transform: translate(-50%, -50%); }
-            50% { transform: translate(-50%, -60%); }
-        }
-
-        /* --- UI OVERLAYS --- */
-        .status-badge {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            background: rgba(0,0,0,0.6);
-            backdrop-filter: blur(10px);
-            padding: 6px 14px;
-            border-radius: 50px;
-            font-size: 12px;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            border: 1px solid var(--border);
-            z-index: 10;
-        }
-
-        .pulse-red { width: 8px; height: 8px; background: var(--danger); border-radius: 50%; animation: pulse 1.5s infinite; }
-        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
-
-        /* --- CONTROL PANEL --- */
-        #controls {
-            background: var(--surface);
-            border-top: 1px solid var(--border);
-            padding: 20px 24px 30px;
-            border-radius: 32px 32px 0 0;
-            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-            z-index: 100;
-            width: 100%;
-        }
-
-        .drawer-handle {
-            width: 40px; height: 4px; background: var(--border);
-            border-radius: 2px; margin: -10px auto 15px;
-        }
-
-        /* Horizontally Scrollable Categories */
-        .vibe-wrapper {
-            width: 100%;
-            overflow-x: auto;
-            padding-bottom: 10px;
-            margin-bottom: 15px;
-            scrollbar-width: none;
-        }
-        .vibe-wrapper::-webkit-scrollbar { display: none; }
-
-        .vibe-grid {
-            display: flex;
-            gap: 12px;
-            width: max-content;
-        }
-
-        .vibe-card {
-            background: var(--glass);
-            border: 1px solid var(--border);
-            padding: 12px 20px;
-            border-radius: 16px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.3s;
-            min-width: 100px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .vibe-card i { font-size: 20px; color: #94a3b8; transition: color 0.3s; }
-        .vibe-card.active { background: var(--primary-glow); border-color: var(--primary); transform: translateY(-3px); }
-        .vibe-card.active i { color: white; }
-
-        .main-btn {
-            width: 100%; padding: 18px; border: none; border-radius: 18px;
-            background: linear-gradient(135deg, var(--primary), #818cf8);
-            color: white; font-size: 18px; font-weight: 700; letter-spacing: 0.5px;
-            cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 10px;
-            box-shadow: 0 10px 25px var(--primary-glow);
-        }
-
-        /* --- ACTION BAR (During Call) --- */
-        #action-bar {
-            position: absolute; bottom: 30px; left: 0; right: 0;
-            display: none; justify-content: center; gap: 15px; z-index: 110;
-        }
-
-        .circle-btn {
-            width: 55px; height: 55px; border-radius: 50%; border: none;
-            display: flex; justify-content: center; align-items: center;
-            font-size: 20px; cursor: pointer; backdrop-filter: blur(10px); color: white;
-            transition: 0.3s transform; box-shadow: 0 5px 15px rgba(0,0,0,0.3);
-        }
-        .circle-btn:active { transform: scale(0.9); }
-        .btn-end { background: var(--danger); }
-        .btn-reveal { background: var(--warning); }
-        .btn-filter { background: rgba(255,255,255,0.2); border: 1px solid var(--border); }
-        .btn-emoji { background: var(--primary); }
-
-        /* Floating Emojis Animation */
-        .floating-emoji {
-            position: absolute; bottom: 100px; font-size: 30px; pointer-events: none;
-            animation: floatUp 2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; z-index: 150;
-        }
-        @keyframes floatUp {
-            0% { transform: translateY(0) scale(0.5); opacity: 1; }
-            100% { transform: translateY(-300px) scale(1.5) rotate(20deg); opacity: 0; }
-        }
-
-        /* --- ANIMATIONS --- */
-        .searching-overlay {
-            position: absolute; inset: 0; background: rgba(2,6,23,0.9);
-            display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 200;
-        }
-
-        .loader {
-            width: 70px; height: 70px; border: 4px solid var(--glass);
-            border-top: 4px solid var(--primary); border-radius: 50%;
-            animation: spin 1s linear infinite; margin-bottom: 20px;
-        }
+        /* ERROR & SEARCH OVERLAYS */
+        .glass-overlay { position: absolute; inset: 0; background: rgba(2,6,23,0.85); backdrop-filter: blur(15px); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 200; text-align: center; padding: 20px; }
+        .loader-ring { width: 60px; height: 60px; border: 3px solid var(--glass); border-top: 3px solid var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px; }
         @keyframes spin { 100% { transform: rotate(360deg); } }
+        
+        .error-icon { font-size: 40px; color: var(--danger); margin-bottom: 15px; text-shadow: 0 0 20px rgba(239, 68, 68, 0.5); }
+        .btn-retry { margin-top: 20px; padding: 10px 25px; background: transparent; border: 2px solid var(--primary); color: white; border-radius: 50px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .btn-retry:hover { background: var(--primary); }
 
-        /* --- PREMIUM BOTTOM NAV --- */
-        .bottom-nav {
-            display: flex; justify-content: space-around; padding: 12px 0 25px;
-            background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(20px);
-            border-top: 1px solid var(--border); position: relative; z-index: 300;
-        }
+        /* ACTION BAR & CONTROLS */
+        #action-bar { position: absolute; bottom: 20px; left: 0; right: 0; display: none; justify-content: center; gap: 15px; z-index: 110; transition: opacity 0.3s; }
+        .circle-btn { width: 50px; height: 50px; border-radius: 50%; border: none; display: flex; justify-content: center; align-items: center; font-size: 18px; cursor: pointer; backdrop-filter: blur(10px); color: white; transition: 0.2s transform; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .circle-btn:active { transform: scale(0.85); }
+        .btn-end { background: var(--danger); } .btn-reveal { background: var(--warning); } .btn-tool { background: rgba(255,255,255,0.15); border: 1px solid var(--border); }
 
-        .nav-link { 
-            color: #64748b; text-decoration: none; display: flex; flex-direction: column; 
-            align-items: center; gap: 6px; font-size: 11px; font-weight: 600; cursor: pointer;
-            transition: all 0.3s;
-        }
-        .nav-link i { font-size: 20px; transition: 0.3s; }
-        .nav-link.active { color: var(--primary); }
-        .nav-link.active i { transform: translateY(-3px); filter: drop-shadow(0 4px 6px var(--primary-glow)); }
+        /* CONTROL PANEL */
+        #controls { background: var(--surface); border-top: 1px solid var(--border); padding: 15px 20px calc(20px + var(--safe-bottom)); border-radius: 30px 30px 0 0; z-index: 100; position: relative; transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+        .drawer-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 15px; }
+        
+        /* 3D TILT VIBE CARDS */
+        .vibe-scroll { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 15px; scrollbar-width: none; margin-bottom: 10px; }
+        .vibe-scroll::-webkit-scrollbar { display: none; }
+        .vibe-card { background: var(--glass); border: 1px solid var(--border); padding: 12px 20px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 100px; cursor: pointer; transition: 0.3s; transform-style: preserve-3d; perspective: 1000px; }
+        .vibe-card i { font-size: 20px; color: #94a3b8; transition: 0.3s; }
+        .vibe-card.active { background: var(--primary-glow); border-color: var(--primary); box-shadow: 0 10px 20px rgba(0,0,0,0.3); transform: translateY(-5px) scale(1.05); }
+        .vibe-card.active i { color: white; text-shadow: 0 0 10px var(--primary); }
 
-        /* Placeholder Content for other tabs */
-        .tab-content { padding: 30px; text-align: center; color: #94a3b8; display: flex; flex-direction: column; justify-content: center; height: 100%; }
-        .tab-content h1 { color: white; margin-bottom: 10px; font-size: 24px; }
+        .main-btn { width: 100%; padding: 16px; border: none; border-radius: 16px; background: linear-gradient(135deg, var(--primary), #818cf8); color: white; font-size: 18px; font-weight: bold; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 10px; box-shadow: 0 10px 25px var(--primary-glow); transition: 0.2s; position: relative; overflow: hidden; }
+        .main-btn:active { transform: scale(0.97); }
+        .main-btn::after { content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent); animation: shine 3s infinite; }
+        @keyframes shine { 100% { left: 200%; } }
+
+        /* BOTTOM NAV */
+        .bottom-nav { display: flex; justify-content: space-around; padding: 10px 0 var(--safe-bottom); background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(20px); border-top: 1px solid var(--border); z-index: 300; }
+        .nav-link { color: #64748b; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; font-weight: bold; cursor: pointer; transition: 0.3s; padding: 5px 15px; border-radius: 12px; }
+        .nav-link.active { color: var(--primary); background: rgba(99, 102, 241, 0.1); }
+        .nav-link.active i { transform: translateY(-2px); }
+
+        /* ADVANCED FEATURES UI */
+        .blur-slider-container { display: none; position: absolute; bottom: 90px; left: 20px; right: 20px; z-index: 150; background: rgba(0,0,0,0.5); backdrop-filter: blur(10px); padding: 10px; border-radius: 15px; border: 1px solid var(--border); }
+        input[type=range] { width: 100%; accent-color: var(--primary); }
+        .toast { position: fixed; top: -50px; left: 50%; transform: translateX(-50%); background: var(--success); color: white; padding: 10px 20px; border-radius: 20px; font-weight: bold; z-index: 9999; transition: top 0.3s; font-size: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        
+        .floating-heart { position: absolute; font-size: 50px; color: var(--danger); pointer-events: none; animation: floatHeart 1.5s ease-out forwards; z-index: 150; text-shadow: 0 0 20px rgba(239, 68, 68, 0.8); }
+        @keyframes floatHeart { 0% { transform: scale(0) translateY(0); opacity: 1; } 50% { transform: scale(1.2) translateY(-100px); } 100% { transform: scale(1) translateY(-200px); opacity: 0; } }
+
+        /* Cyber Glitch Transition */
+        .glitch { animation: glitchAnim 0.4s cubic-bezier(.25, .46, .45, .94) both infinite; }
+        @keyframes glitchAnim { 0% { filter: hue-rotate(0deg) contrast(1); transform: translate(0); } 20% { filter: hue-rotate(90deg) contrast(2); transform: translate(-2px, 2px); } 40% { filter: hue-rotate(-90deg) contrast(1.5); transform: translate(2px, -2px); } 100% { filter: hue-rotate(0) contrast(1); transform: translate(0); } }
+
+        .mask-blur { filter: blur(35px) grayscale(30%); transition: filter 1s; }
+        .unmasked { filter: blur(0px) grayscale(0%); transition: filter 1s; }
     </style>
 </head>
 <body>
 
-    <div id="screen-live" class="screen active">
-        <div id="app-stage">
-            <div class="video-container" id="remote-container">
-                <div class="status-badge">
-                    <div class="pulse-red" id="pulse-indicator"></div>
-                    <span id="remote-status">WAITING</span>
-                </div>
-                
-                <video id="remote-video" autoplay playsinline class="mask-blur"></video>
-                
-                <div class="ai-character-mask" id="ai-mask">🤖</div>
+    <div id="orientation-lock">
+        <i class="fa-solid fa-mobile-screen"></i>
+        <h2>Portrait Mode Required</h2>
+        <p style="color: #94a3b8; margin-top: 10px;">Please rotate your device back to portrait orientation to use Blendr Live.</p>
+    </div>
 
-                <div class="searching-overlay" id="search-view">
-                    <div class="loader"></div>
-                    <h3 style="letter-spacing: 2px; font-weight: 700;">SCANNING VIBES...</h3>
-                    <p style="color: #94a3b8; margin-top: 10px; font-size: 14px;">Finding someone globally...</p>
-                </div>
-            </div>
+    <div id="toast" class="toast">Action Successful</div>
 
-            <div class="video-container" id="local-container" style="flex: 0.4;">
-                <div class="status-badge">
-                    <span style="color: var(--success)">●</span> YOU (HD)
-                </div>
-                <video id="local-video" autoplay playsinline muted></video>
-            </div>
-
-            <div id="action-bar">
-                <button class="circle-btn btn-filter" onclick="cycleFilter()"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
-                <button class="circle-btn btn-emoji" onclick="triggerEmoji()"><i class="fa-solid fa-face-laugh-beam"></i></button>
-                <button class="circle-btn btn-reveal" id="reveal-trigger" onclick="handleReveal()"><i class="fa-solid fa-eye"></i></button>
-                <button class="circle-btn btn-end" onclick="stopCall()"><i class="fa-solid fa-phone-slash"></i></button>
-            </div>
-        </div>
-
-        <div id="controls">
-            <div class="drawer-handle"></div>
-            <h3 style="margin-bottom: 15px; text-align: left; font-size: 18px;">Pick Your World</h3>
+    <div id="main-app">
+        <div id="screen-live" class="screen active">
             
-            <div class="vibe-wrapper">
-                <div class="vibe-grid">
-                    <div class="vibe-card active" onclick="setVibe(this, 'common')">
-                        <i class="fa-solid fa-globe"></i><p>Common</p>
+            <div id="app-stage">
+                <div class="video-container" id="remote-container" ondblclick="spawnHeart(event)">
+                    <div class="badge-row">
+                        <div class="status-badge"><div class="pulse-dot" id="pulse-indicator" style="display:none;"></div><span id="remote-status">IDLE</span></div>
+                        <div class="status-badge" style="background: rgba(99,102,241,0.2); border-color: var(--primary);"><i class="fa-solid fa-shield-halved"></i> SECURE</div>
                     </div>
-                    <div class="vibe-card" onclick="setVibe(this, 'gaming')">
-                        <i class="fa-solid fa-gamepad"></i><p>Gaming</p>
+                    
+                    <video id="remote-video" playsinline class="mask-blur"></video>
+                    
+                    <div class="glass-overlay" id="search-view">
+                        <div class="loader-ring"></div>
+                        <h3 style="letter-spacing: 2px;">SCANNING VIBES</h3>
+                        <p style="color: #94a3b8; font-size: 12px; margin-top: 5px;">Bypassing ISP | Encrypting P2P...</p>
                     </div>
-                    <div class="vibe-card" onclick="setVibe(this, 'tech')">
-                        <i class="fa-solid fa-code"></i><p>Coding</p>
+
+                    <div class="glass-overlay" id="error-view">
+                        <i class="fa-solid fa-satellite-dish error-icon"></i>
+                        <h3>CONNECTION FAILED</h3>
+                        <p style="color: #94a3b8; font-size: 13px; margin-top: 10px;">Backend server timeout. The user may have disconnected or network is unstable.</p>
+                        <button class="btn-retry" onclick="resetUI()">Reset Engine</button>
                     </div>
-                    <div class="vibe-card" onclick="setVibe(this, 'movies')">
-                        <i class="fa-solid fa-film"></i><p>Cinema</p>
+                </div>
+
+                <div class="video-container" id="local-container">
+                    <div class="badge-row">
+                        <div class="status-badge" style="color: var(--success)"><i class="fa-solid fa-signal"></i> 24ms</div>
+                        <div class="status-badge"><i class="fa-solid fa-battery-half"></i></div>
                     </div>
-                    <div class="vibe-card" onclick="setVibe(this, 'chill')">
-                        <i class="fa-solid fa-mug-hot"></i><p>Chill</p>
-                    </div>
-                    <div class="vibe-card" onclick="setVibe(this, 'music')">
-                        <i class="fa-solid fa-music"></i><p>Music</p>
-                    </div>
-                    <div class="vibe-card" onclick="setVibe(this, 'sports')">
-                        <i class="fa-solid fa-basketball"></i><p>Sports</p>
-                    </div>
+                    <video id="local-video" autoplay playsinline muted></video>
+                </div>
+
+                <div id="action-bar">
+                    <button class="circle-btn btn-tool" onclick="toggleMic()" id="btn-mic"><i class="fa-solid fa-microphone"></i></button>
+                    <button class="circle-btn btn-tool" onclick="toggleCamera()"><i class="fa-solid fa-camera-rotate"></i></button>
+                    <button class="circle-btn btn-tool" onclick="toggleSlider()"><i class="fa-solid fa-sliders"></i></button>
+                    <button class="circle-btn btn-reveal" id="reveal-trigger" onclick="handleReveal()"><i class="fa-solid fa-eye"></i></button>
+                    <button class="circle-btn btn-end" onclick="stopCall()"><i class="fa-solid fa-phone-slash"></i></button>
+                </div>
+                
+                <div class="blur-slider-container" id="blur-slider">
+                    <label style="font-size: 12px; font-weight: bold; margin-bottom: 5px; display: block;">Mask Intensity</label>
+                    <input type="range" min="0" max="50" value="35" oninput="adjustBlur(this.value)">
                 </div>
             </div>
 
-            <button class="main-btn" onclick="startMatchEngine()">
-                <i class="fa-solid fa-bolt"></i> BLEND NOW
-            </button>
-        </div>
-    </div>
+            <div id="controls">
+                <div class="drawer-handle"></div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3 style="font-size: 18px;">Target Vibe</h3>
+                    <i class="fa-solid fa-moon" style="color: #94a3b8; cursor: pointer; font-size: 20px;" onclick="toggleOLED()" title="OLED Dark Mode"></i>
+                </div>
+                
+                <div class="vibe-scroll">
+                    <div class="vibe-card active" onclick="setVibe(this)"><i class="fa-solid fa-globe"></i><span style="font-size:12px;font-weight:bold;">Global</span></div>
+                    <div class="vibe-card" onclick="setVibe(this)"><i class="fa-solid fa-gamepad"></i><span style="font-size:12px;font-weight:bold;">Esports</span></div>
+                    <div class="vibe-card" onclick="setVibe(this)"><i class="fa-solid fa-code"></i><span style="font-size:12px;font-weight:bold;">Devs</span></div>
+                    <div class="vibe-card" onclick="setVibe(this)"><i class="fa-solid fa-film"></i><span style="font-size:12px;font-weight:bold;">Cinema</span></div>
+                    <div class="vibe-card" onclick="setVibe(this)"><i class="fa-solid fa-heart"></i><span style="font-size:12px;font-weight:bold;">Dating</span></div>
+                </div>
 
-    <div id="screen-explore" class="screen">
-        <div class="tab-content">
-            <i class="fa-solid fa-compass" style="font-size: 50px; color: var(--primary); margin-bottom: 20px;"></i>
-            <h1>Explore Creators</h1>
-            <p>Watch live public streams and discover new esports talent.</p>
+                <div style="display: flex; gap: 10px; margin-top: 10px;">
+                    <button class="circle-btn btn-tool" onclick="togglePiP()" style="width: 55px; border-radius: 16px;"><i class="fa-solid fa-compress"></i></button>
+                    <button class="main-btn" onclick="startMatchEngine()"><i class="fa-solid fa-bolt"></i> INITIATE BLEND</button>
+                </div>
+            </div>
         </div>
-    </div>
 
-    <div id="screen-messages" class="screen">
-        <div class="tab-content">
-            <i class="fa-solid fa-message" style="font-size: 50px; color: var(--primary); margin-bottom: 20px;"></i>
-            <h1>Your Chats</h1>
-            <p>Connect with people you've unmasked with.</p>
-        </div>
-    </div>
+        <div id="screen-explore" class="screen"><div style="display:flex; height:100%; justify-content:center; align-items:center; color:#94a3b8;"><h2>Explore (WIP)</h2></div></div>
+        <div id="screen-messages" class="screen"><div style="display:flex; height:100%; justify-content:center; align-items:center; color:#94a3b8;"><h2>Messages (WIP)</h2></div></div>
+        <div id="screen-profile" class="screen"><div style="display:flex; height:100%; justify-content:center; align-items:center; color:#94a3b8;"><h2>Profile (WIP)</h2></div></div>
 
-    <div id="screen-profile" class="screen">
-        <div class="tab-content">
-            <i class="fa-solid fa-user-astronaut" style="font-size: 50px; color: var(--primary); margin-bottom: 20px;"></i>
-            <h1>Your Profile</h1>
-            <p>Manage your Vibe points, masks, and settings.</p>
-        </div>
-    </div>
-
-    <div class="bottom-nav">
-        <div class="nav-link active" onclick="switchTab('screen-live', this)">
-            <i class="fa-solid fa-video"></i><span>Live</span>
-        </div>
-        <div class="nav-link" onclick="switchTab('screen-explore', this)">
-            <i class="fa-solid fa-compass"></i><span>Explore</span>
-        </div>
-        <div class="nav-link" onclick="switchTab('screen-messages', this)">
-            <i class="fa-solid fa-message"></i><span>Chats</span>
-        </div>
-        <div class="nav-link" onclick="switchTab('screen-profile', this)">
-            <i class="fa-solid fa-user"></i><span>Profile</span>
+        <div class="bottom-nav">
+            <div class="nav-link active" onclick="switchTab('screen-live', this)"><i class="fa-solid fa-video"></i>Live</div>
+            <div class="nav-link" onclick="switchTab('screen-explore', this)"><i class="fa-solid fa-compass"></i>Explore</div>
+            <div class="nav-link" onclick="switchTab('screen-messages', this)"><i class="fa-solid fa-message"></i>Chats</div>
+            <div class="nav-link" onclick="switchTab('screen-profile', this)"><i class="fa-solid fa-user"></i>Profile</div>
         </div>
     </div>
 
     <script>
+        // DOM Elements
         const localVideo = document.getElementById('local-video');
         const remoteVideo = document.getElementById('remote-video');
         const searchView = document.getElementById('search-view');
+        const errorView = document.getElementById('error-view');
         const controlPanel = document.getElementById('controls');
         const actionBar = document.getElementById('action-bar');
-        const aiMask = document.getElementById('ai-mask');
+        const localContainer = document.getElementById('local-container');
         
+        // State Machine
         let localStream;
-        let activeVibe = 'common';
-        let currentFilterIndex = 0;
-        const filters = ['', 'filter-cyber', 'filter-noir', 'filter-ghost'];
+        let isPiP = false;
+        let isMuted = false;
+        let facingMode = "user"; // Front camera default
+        let connectionTimeout;
+        let uiTimeout;
 
-        // 1. INITIALIZE HD CAMERA
+        // 1. HD Camera Init (With Flip Logic)
         async function initCamera() {
+            if(localStream) localStream.getTracks().forEach(track => track.stop()); // Stop existing
             try {
-                const constraints = {
-                    video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" },
-                    audio: true
-                };
-                localStream = await navigator.mediaDevices.getUserMedia(constraints);
+                localStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { width: { ideal: 1280 }, facingMode: facingMode }, 
+                    audio: true 
+                });
                 localVideo.srcObject = localStream;
-            } catch (err) {
-                console.error("Camera Error:", err);
-                alert("Please allow camera access to test Blendr Live features.");
+            } catch (err) { alert("Camera access required for core functions."); }
+        }
+
+        // 2. The Matchmaking Engine (Backend Timeout Logic)
+        function startMatchEngine() {
+            if(navigator.vibrate) navigator.vibrate(50); // Haptic feedback
+            
+            controlPanel.style.transform = 'translateY(150%)';
+            searchView.style.display = 'flex';
+            errorView.style.display = 'none';
+            document.getElementById('remote-status').innerText = "SEARCHING";
+
+            // Simulated Backend Request (5 seconds timeout rule)
+            // 70% chance to connect, 30% chance to simulate a backend crash/timeout
+            const willSucceed = Math.random() > 0.3; 
+
+            connectionTimeout = setTimeout(() => {
+                searchView.style.display = 'none';
+                if(willSucceed) {
+                    executeConnection();
+                } else {
+                    triggerBackendError();
+                }
+            }, 3000);
+        }
+
+        // 3. Success Path
+        function executeConnection() {
+            if(navigator.vibrate) navigator.vibrate([100, 50, 100]); // Match found haptics
+            
+            // Cyber Glitch effect on connect
+            remoteVideo.classList.add('glitch');
+            setTimeout(() => remoteVideo.classList.remove('glitch'), 600);
+
+            remoteVideo.src = "https://assets.mixkit.co/videos/preview/mixkit-young-man-with-glasses-looking-at-camera-34538-large.mp4";
+            remoteVideo.play();
+            
+            actionBar.style.display = 'flex';
+            document.getElementById('remote-status').innerText = "LIVE (MASKED)";
+            document.getElementById('remote-status').style.color = "var(--warning)";
+            document.getElementById('pulse-indicator').style.display = "block";
+
+            startIdleTimeout(); // Start Auto-hide UI logic
+        }
+
+        // 4. Error Path (Backend Timeout)
+        function triggerBackendError() {
+            errorView.style.display = 'flex';
+            document.getElementById('remote-status').innerText = "ERROR";
+            document.getElementById('remote-status').style.color = "var(--danger)";
+        }
+
+        // 5. Hardware Tools
+        function toggleMic() {
+            isMuted = !isMuted;
+            localStream.getAudioTracks()[0].enabled = !isMuted;
+            document.getElementById('btn-mic').innerHTML = isMuted ? '<i class="fa-solid fa-microphone-slash"></i>' : '<i class="fa-solid fa-microphone"></i>';
+            document.getElementById('btn-mic').style.color = isMuted ? "var(--danger)" : "white";
+            showToast(isMuted ? "Microphone Muted" : "Microphone Active");
+        }
+
+        function toggleCamera() {
+            facingMode = facingMode === "user" ? "environment" : "user";
+            localVideo.style.transform = facingMode === "user" ? "scaleX(-1)" : "scaleX(1)"; // Fix mirror on back cam
+            initCamera();
+            showToast("Switched Camera");
+        }
+
+        // 6. UI/UX Logic
+        function togglePiP() {
+            isPiP = !isPiP;
+            if(isPiP) {
+                localContainer.classList.add('pip-mode');
+                makeDraggable(localContainer);
+                showToast("PiP Mode Enabled. Drag to move.");
+            } else {
+                localContainer.classList.remove('pip-mode');
+                localContainer.style.top = ''; localContainer.style.left = ''; // Reset pos
             }
         }
 
-        // 2. MATCHMAKING STATE ENGINE
-        function startMatchEngine() {
-            controlPanel.style.transform = 'translateY(100%)';
-            setTimeout(() => controlPanel.style.display = 'none', 500);
-            searchView.style.display = 'flex';
-            
-            // Simulating connection delay
-            setTimeout(() => { connectToStranger(); }, 3000);
+        function adjustBlur(val) { remoteVideo.style.filter = `blur(${val}px) grayscale(30%)`; }
+        function toggleSlider() { 
+            const s = document.getElementById('blur-slider');
+            s.style.display = s.style.display === 'block' ? 'none' : 'block';
         }
 
-        function connectToStranger() {
-            searchView.style.display = 'none';
-            actionBar.style.display = 'flex';
-            
-            // Simulated remote video feed
-            remoteVideo.src = "https://assets.mixkit.co/videos/preview/mixkit-young-man-with-glasses-looking-at-camera-34538-large.mp4";
-            remoteVideo.loop = true;
-            remoteVideo.play();
-            
-            document.getElementById('remote-status').innerText = "LIVE - MASKED";
-            document.getElementById('remote-status').style.color = "var(--warning)";
-            document.getElementById('pulse-indicator').style.display = "block";
-            
-            // Show AI Mask
-            aiMask.style.display = 'block';
-        }
-
-        // 3. REVEAL LOGIC
         function handleReveal() {
-            const timerBtn = document.getElementById('reveal-trigger');
-            timerBtn.innerHTML = '<i class="fa-solid fa-hourglass-half"></i>';
-            timerBtn.style.background = 'var(--success)';
-            
+            document.getElementById('reveal-trigger').innerHTML = '<i class="fa-solid fa-unlock"></i>';
+            document.getElementById('reveal-trigger').style.background = 'var(--success)';
             setTimeout(() => {
-                remoteVideo.classList.remove('mask-blur');
-                aiMask.style.display = 'none'; // Hide AI Mask
+                remoteVideo.style.filter = 'blur(0px) grayscale(0%)';
                 document.getElementById('remote-status').innerText = "REVEALED";
                 document.getElementById('remote-status').style.color = "var(--success)";
-                timerBtn.style.display = 'none';
-            }, 1000);
-        }
-
-        // 4. EMOJI & FILTER SYSTEM
-        function cycleFilter() {
-            currentFilterIndex = (currentFilterIndex + 1) % filters.length;
-            localVideo.className = filters[currentFilterIndex];
-        }
-
-        function triggerEmoji() {
-            const emojis = ['🔥', '😂', '❤️', '🎮', '💯'];
-            const container = document.getElementById('remote-container');
-            const el = document.createElement('div');
-            
-            el.innerText = emojis[Math.floor(Math.random() * emojis.length)];
-            el.className = 'floating-emoji';
-            el.style.left = Math.random() * 80 + 10 + '%'; // Random horizontal position
-            
-            container.appendChild(el);
-            setTimeout(() => el.remove(), 2000); // Remove after animation
-        }
-
-        // 5. UTILITY FUNCTIONS
-        function setVibe(el, vibe) {
-            document.querySelectorAll('.vibe-card').forEach(c => c.classList.remove('active'));
-            el.classList.add('active');
-            activeVibe = vibe;
+            }, 800);
         }
 
         function stopCall() {
-            remoteVideo.pause();
-            remoteVideo.src = "";
-            remoteVideo.classList.add('mask-blur');
-            aiMask.style.display = 'none';
-            
+            clearTimeout(connectionTimeout);
+            remoteVideo.pause(); remoteVideo.src = "";
+            remoteVideo.style.filter = ''; // Reset inline blur
+            remoteVideo.classList.add('mask-blur'); // Re-add class
+            resetUI();
+        }
+
+        function resetUI() {
             actionBar.style.display = 'none';
-            controlPanel.style.display = 'block';
-            setTimeout(() => controlPanel.style.transform = 'translateY(0)', 10);
+            searchView.style.display = 'none';
+            errorView.style.display = 'none';
+            document.getElementById('blur-slider').style.display = 'none';
             
-            document.getElementById('remote-status').innerText = "WAITING";
+            controlPanel.style.transform = 'translateY(0)';
+            document.getElementById('remote-status').innerText = "IDLE";
+            document.getElementById('remote-status').style.color = "var(--text)";
             document.getElementById('pulse-indicator').style.display = "none";
-            document.getElementById('remote-status').style.color = "#f8fafc";
             
-            document.getElementById('reveal-trigger').style.display = 'flex';
             document.getElementById('reveal-trigger').innerHTML = '<i class="fa-solid fa-eye"></i>';
             document.getElementById('reveal-trigger').style.background = 'var(--warning)';
         }
 
-        // 6. TAB NAVIGATION LOGIC
+        // 7. Micro-Interactions
+        function spawnHeart(e) {
+            const heart = document.createElement('i');
+            heart.className = 'fa-solid fa-heart floating-heart';
+            heart.style.left = (e.clientX - 25) + 'px';
+            heart.style.top = (e.clientY - 25) + 'px';
+            document.body.appendChild(heart);
+            if(navigator.vibrate) navigator.vibrate(30);
+            setTimeout(() => heart.remove(), 1500);
+        }
+
+        function toggleOLED() {
+            document.body.classList.toggle('oled-mode');
+            showToast("OLED Dark Mode Toggled");
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.style.top = '20px';
+            setTimeout(() => t.style.top = '-50px', 2000);
+        }
+
+        function setVibe(el) {
+            document.querySelectorAll('.vibe-card').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            if(navigator.vibrate) navigator.vibrate(20);
+        }
+
         function switchTab(screenId, navElement) {
-            // Hide all screens
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-            // Remove active state from all nav links
             document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
-            
-            // Show target screen & set active nav
             document.getElementById(screenId).classList.add('active');
             navElement.classList.add('active');
         }
 
+        // 8. Auto-Hide UI on Idle (Immersive Mode)
+        function startIdleTimeout() {
+            clearTimeout(uiTimeout);
+            document.getElementById('action-bar').style.opacity = '1';
+            uiTimeout = setTimeout(() => {
+                document.getElementById('action-bar').style.opacity = '0';
+                document.getElementById('blur-slider').style.display = 'none';
+            }, 5000); // Hide after 5s
+        }
+        document.getElementById('app-stage').addEventListener('touchstart', startIdleTimeout);
+        document.getElementById('app-stage').addEventListener('mousemove', startIdleTimeout);
+
+        // 9. Custom Drag Logic for PiP
+        function makeDraggable(elmnt) {
+            let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+            elmnt.onmousedown = dragMouseDown;
+            elmnt.ontouchstart = dragTouchStart;
+
+            function dragMouseDown(e) { e.preventDefault(); pos3 = e.clientX; pos4 = e.clientY; document.onmouseup = closeDragElement; document.onmousemove = elementDrag; }
+            function dragTouchStart(e) { pos3 = e.touches[0].clientX; pos4 = e.touches[0].clientY; document.ontouchend = closeDragElement; document.ontouchmove = elementDragTouch; }
+
+            function elementDrag(e) { e.preventDefault(); pos1 = pos3 - e.clientX; pos2 = pos4 - e.clientY; pos3 = e.clientX; pos4 = e.clientY; updatePos(); }
+            function elementDragTouch(e) { pos1 = pos3 - e.touches[0].clientX; pos2 = pos4 - e.touches[0].clientY; pos3 = e.touches[0].clientX; pos4 = e.touches[0].clientY; updatePos(); }
+
+            function updatePos() {
+                if(!isPiP) return;
+                elmnt.style.top = (elmnt.offsetTop - pos2) + "px";
+                elmnt.style.left = (elmnt.offsetLeft - pos1) + "px";
+                elmnt.style.bottom = 'auto'; elmnt.style.right = 'auto'; // Clear CSS anchors
+            }
+            function closeDragElement() { document.onmouseup = null; document.onmousemove = null; document.ontouchend = null; document.ontouchmove = null; }
+        }
+
+        // Boot
         window.onload = initCamera;
     </script>
 </body>
